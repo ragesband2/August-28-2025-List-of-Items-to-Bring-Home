@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List of Items to Bring Home</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        h1 {
+            background-color: #3498db;
+            color: white;
+            padding: 15px;
+            margin: 0;
+            text-align: center;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        
+        tr:hover {
+            background-color: #f1f8ff;
+            cursor: pointer;
+        }
+        
+        .status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>List of Items to Bring Home</h1>
+        <table id="itemTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Item</th>
+                    <th>#</th>
+                    <th>Item</th>
+                    <th>#</th>
+                    <th>Item</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Items will be populated by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+    
+    <div class="status" id="statusMessage"></div>
+    <script>
+        // List of items
+        const items = [
+            "levothyroxine", "calmatrix", "folic acid", "dermatix ultra", 
+            "ascorbic acid c", "symbicort rapihaler", "salompas", "vix vaporub",
+            "tiger balm", "correction tape", "mga gamot na meds", "charger type c",
+            "iphone charger", "android charger", "adaptor", "3 vivo phones",
+            "iphone", "miniso earphones", "mini fan", "globe router",
+            "brown hat", "monopod", "1 silver ex shades", "masters cleanser",
+            "mic lapel sa voice loss", "cotton buds", "macbook", "keyboard",
+            "2 mouses", "keys", "wallets", "pencil case", "charger from mac"
+        ];
+        // Populate table
+        function populateTable() {
+            const tbody = document.querySelector('#itemTable tbody');
+            const chunkSize = 3; // 3 items per row (creates 6 columns: 3 pairs of # and Item)
+            
+            for (let i = 0; i < items.length; i += chunkSize) {
+                const row = document.createElement('tr');
+                const chunk = items.slice(i, i + chunkSize);
+                
+                chunk.forEach((item, indexInChunk) => {
+                    const number = i + indexInChunk + 1;
+                    
+                    // Number cell (non-clickable)
+                    const numCell = document.createElement('td');
+                    numCell.textContent = number;
+                    row.appendChild(numCell);
+                    
+                    // Item cell (clickable for voice)
+                    const itemCell = document.createElement('td');
+                    itemCell.textContent = item;
+                    itemCell.addEventListener('click', () => speakItem(item));
+                    row.appendChild(itemCell);
+                });
+                
+                tbody.appendChild(row);
+            }
+        }
+        // Speak item using Web Speech API
+        function speakItem(text) {
+            if ('speechSynthesis' in window) {
+                // Cancel any ongoing speech
+                speechSynthesis.cancel();
+                
+                // Create utterance
+                const utterance = new SpeechSynthesisUtterance(text);
+                
+                // Configure voice (try to find a female voice)
+                const voices = speechSynthesis.getVoices();
+                const femaleVoice = voices.find(voice => 
+                    voice.name.includes('Female') || 
+                    voice.name.toLowerCase().includes('female')
+                ) || voices[0];
+                
+                utterance.voice = femaleVoice;
+                utterance.rate = 0.9; // Slightly slower for clarity
+                
+                // Show status message
+                showStatus(`Speaking: ${text}`);
+                
+                // Start speaking
+                speechSynthesis.speak(utterance);
+                
+                // Hide status after speech ends
+                utterance.onend = () => {
+                    setTimeout(() => hideStatus(), 500);
+                };
+            } else {
+                alert('Sorry, your browser doesn\'t support text-to-speech.');
+            }
+        }
+        // Status message functions
+        function showStatus(message) {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.style.display = 'block';
+        }
+        function hideStatus() {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.style.display = 'none';
+        }
+        // Initialize table when page loads
+        document.addEventListener('DOMContentLoaded', populateTable);
+        // Load voices when they become available
+        window.addEventListener('load', () => {
+            if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = () => {};
+            }
+        });
+    </script>
+</body>
+</html>
